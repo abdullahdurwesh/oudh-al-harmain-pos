@@ -2885,3 +2885,23 @@ async function deleteExpense(id) {
     if (error) return showToast("error", "Expense Delete Failed", error.message);
     showToast("success", "Expense Deleted", "Expense record deleted successfully."); await loadExpenses();
 }
+// SHOW / HIDE PASSWORD
+
+document.addEventListener("click", function (event) {
+
+    if (event.target.id === "togglePassword") {
+
+        const passwordInput = document.getElementById("password");
+        const toggleButton = document.getElementById("togglePassword");
+
+        if (passwordInput.type === "password") {
+            passwordInput.type = "text";
+            toggleButton.textContent = "Hide";
+        } else {
+            passwordInput.type = "password";
+            toggleButton.textContent = "Show";
+        }
+
+    }
+
+});
