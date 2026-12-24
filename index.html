@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>OUDH AL HARMAIN - Shop POS</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="app.js"></script>
+</head>
+
+<body>
+
+<main class="wrap">
+
+    <h1>OUDH AL HARMAIN</h1>
+    <p>Online Shop Management</p>
+
+    <section class="panel hidden" id="setup">
+        <h2>Database Connection</h2>
+        <p>Check your Supabase settings in app.js.</p>
+    </section>
+
+    <!-- LOGIN -->
+    <section class="panel" id="loginBox">
+
+        <h2>Login</h2>
+
+        <label>Email</label>
+        <input id="email" type="email" placeholder="Enter email">
+
+        <label>Password</label>
+        <input id="password" type="password" placeholder="Enter password">
+
+        <button id="login">Login</button>
+
+        <p id="message"></p>
+
+    </section>
+
+
+    <!-- MAIN APPLICATION -->
+    <section class="app-root hidden" id="app">
+        <div class="app-shell">
+            <aside class="sidebar" id="sidebar">
+                <div class="sidebar-brand">
+                    <div class="brand-mark">OAH</div>
+                    <div class="brand-copy">
+                        <strong>OUDH AL HARMAIN</strong>
+                        <span>SHOP MANAGEMENT</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-label">WORKSPACE</div>
+                <nav class="menu" aria-label="Main navigation">
+                    <button class="nav-item" data-section="dashboard" onclick="showSection('dashboard'); loadDashboard()">
+                        <span class="nav-icon">▦</span><span>Dashboard</span>
+                    </button>
+                    <button class="nav-item" data-section="billing" onclick="showSection('billing')">
+                        <span class="nav-icon">▣</span><span>Billing / POS</span>
+                    </button>
+                    <button class="nav-item" data-section="products" onclick="showSection('products')">
+                        <span class="nav-icon">◇</span><span>Products</span>
+                    </button>
+                    <button class="nav-item" data-section="categories" onclick="showSection('categories')">
+                        <span class="nav-icon">▦</span><span>Categories</span>
+                    </button>
+                    <button class="nav-item" data-section="sales" onclick="showSection('sales'); loadSalesHistory()">
+                        <span class="nav-icon">▤</span><span>Sales History</span>
+                    </button>
+                    <button class="nav-item" data-section="stock" onclick="showSection('stock'); loadStockManagement()">
+                        <span class="nav-icon">▥</span><span>Stock Management</span>
+                    </button>
+                    <button class="nav-item" data-section="purchases" onclick="showSection('purchases'); loadPurchaseManagement()">
+                        <span class="nav-icon">▧</span><span>Purchase Management</span>
+                    </button>
+                    <button class="nav-item" data-section="customers" onclick="showSection('customers'); loadCustomers()">
+                        <span class="nav-icon">♙</span><span>Customer Management</span>
+                    </button>
+                    <button class="nav-item admin-only-nav" data-section="returns" onclick="showSection('returns'); loadReturns()">
+                        <span class="nav-icon">↩</span><span>Returns & Exchanges</span>
+                    </button>
+                    <button class="nav-item admin-only-nav" data-section="expenses" onclick="showSection('expenses'); loadExpenses()">
+                        <span class="nav-icon">▤</span><span>Expenses Management</span>
+                    </button>
+                </nav>
+
+                <div class="sidebar-bottom">
+                    <div class="sidebar-since">SINCE 2002</div>
+                    <div class="sidebar-tagline">Discover The Power Of Scents</div>
+                </div>
+            </aside>
+
+            <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Close navigation" onclick="toggleSidebar(false)"></button>
+
+            <div class="app-main">
+                <header class="topbar">
+                    <div class="topbar-left">
+                        <button class="menu-toggle" type="button" aria-label="Open navigation" onclick="toggleSidebar()">☰</button>
+                        <div>
+                            <div class="eyebrow">OUDH AL HARMAIN / WORKSPACE</div>
+                            <h2 class="topbar-title">Shop Dashboard</h2>
+                        </div>
+                    </div>
+                    <div class="topbar-right">
+                        <div class="user-chip"><span class="user-dot"></span><span id="who"></span></div>
+                        <button id="logout" class="logout-btn" type="button"><span>↪</span> Logout</button>
+                    </div>
+                </header>
+
+                <div class="page-content">
+
+        <!-- DASHBOARD SECTION -->
+        <section id="dashboard" class="section">
+            <div class="dashboard-heading">
+                <div><h2>Dashboard</h2><p>Shop overview and today's activity</p></div>
+                <button type="button" class="primary-btn" onclick="loadDashboard()">Refresh Dashboard</button>
+            </div>
+            <div class="dashboard-grid">
+                <article class="dashboard-card"><span>Today's Orders</span><strong id="dashOrders">—</strong></article>
+                <article class="dashboard-card"><span>Total Products</span><strong id="dashProducts">—</strong></article>
+                <article class="dashboard-card"><span>Low Stock Products</span><strong id="dashLowStock">—</strong></article>
+                <article class="dashboard-card admin-dashboard-only" id="dashSalesCard"><span>Today's Sales</span><strong id="dashSales">—</strong></article>
+            </div>
+            <div class="products-table-wrapper dashboard-recent">
+                <h3>Recent Sales</h3>
+                <div class="table-scroll"><table><thead><tr><th>Sale Number</th><th>Date</th><th>Payment</th><th>Total</th></tr></thead><tbody id="dashRecentSales"><tr><td colspan="4">Loading dashboard...</td></tr></tbody></table></div>
+            </div>
+        </section>
+
+        <!-- BILLING SECTION -->
+        <div id="billing" class="section hidden">
+
+            <h2>Billing / POS</h2>
+            <p>Create a new customer bill</p>
+
+            <div class="product-form-panel">
+
+                <h3>Find Product</h3>
+
+                <div class="form-field">
+
+                    <label>Search Product</label>
+
+                    <input
+                        type="text"
+                        id="billingProductSearch"
+                        placeholder="Search by product name or SKU..."
+                        autocomplete="off"
+                    >
+
+                </div>
+
+                <div id="billingSearchResults"></div>
+
+            </div>
+
+
+            <div class="products-table-wrapper">
+
+                <h3>Shopping Cart</h3>
+
+                <div id="billingCart">
+                    <p>Your cart is empty.</p>
+                </div>
+
+            </div>
+
+
+            <div class="product-form-panel">
+
+                <h3>Bill Summary</h3>
+
+                <div class="form-field">
+                    <label for="cashierName">Cashier Name</label>
+                    <input type="text" id="cashierName" placeholder="Enter cashier name" maxlength="100">
+                </div>
+
+                <div class="form-field">
+                    <label for="customerName">Customer Name</label>
+                    <input type="text" id="customerName" placeholder="Enter customer name" maxlength="100" autocomplete="off">
+                </div>
+
+                <div class="form-field">
+                    <label for="customerPhone">Customer Contact Number (Saved in History Only)</label>
+                    <input type="tel" id="customerPhone" placeholder="Enter customer contact number" maxlength="25" autocomplete="off">
+                </div>
+
+                <div class="form-field">
+                    <label>Subtotal (Rs.)</label>
+                    <input type="number" id="billingSubtotal" value="0" readonly>
+                </div>
+
+                <div class="form-field">
+                    <label>Discount (Rs.)</label>
+                    <input type="number" id="billingDiscount" value="0" min="0">
+                </div>
+
+                <div class="form-field">
+                    <label>Total Amount (Rs.)</label>
+                    <input type="number" id="billingTotal" value="0" readonly>
+                </div>
+
+                <div class="form-field">
+
+                    <label>Payment Method</label>
+
+                    <select id="billingPaymentMethod">
+                        <option value="Cash">Cash</option>
+                        <option value="Card">Card</option>
+                        <option value="Other">Other</option>
+                    </select>
+
+                </div>
+
+                <button id="checkoutButton" onclick="checkoutSale()">
+                    Complete Sale
+                </button>
+
+            </div>
+
+            <div id="receiptContainer"></div>
+
+        </div>
+
+
+
+        <!-- PRODUCTS SECTION -->
+        <div id="products" class="section hidden">
+
+            <div class="products-header">
+
+                <div>
+                    <h2>Product Management</h2>
+                    <p>Add and manage your store products</p>
+                </div>
+
+            </div>
+
+
+            <div class="product-form-panel">
+
+                <h3>Add New Product</h3>
+
+                <p class="form-subtitle">
+                    Enter product details below
+                </p>
+
+                <div class="form-group">
+
+                    <div class="form-field">
+                        <label>Product Code / SKU</label>
+                        <input type="text" id="productSku" placeholder="Enter product code">
+                    </div>
+
+                    <div class="form-field">
+                        <label>Product Name</label>
+                        <input type="text" id="productName" placeholder="Enter product name">
+                    </div>
+
+                    <div class="form-field">
+
+                        <label>Category</label>
+
+                        <select id="productCategory">
+                            <option value="">Select Category</option>
+                        </select>
+
+                    </div>
+
+                    <div class="form-field">
+                        <label>Selling Price (Rs.)</label>
+                        <input type="number" id="sellingPrice" placeholder="Enter selling price">
+                    </div>
+
+                    <div class="form-field">
+                        <label>Purchase Price (Rs.)</label>
+                        <input type="number" id="purchasePrice" placeholder="Enter purchase price">
+                    </div>
+
+                    <div class="form-field">
+                        <label>Opening Stock</label>
+                        <input type="number" id="productStock" placeholder="Enter quantity">
+                    </div>
+
+                    <div class="form-field" id="stockUnitField">
+
+                        <label>Stock Unit</label>
+
+                        <select id="stockUnit">
+                            <option value="pcs">Pieces (pcs)</option>
+                            <option value="g">Gram (g)</option>
+                            <option value="masha">Masha</option>
+                            <option value="tola">Tola</option>
+                        </select>
+
+                    </div>
+
+                    <div class="form-field">
+                        <label>Low Stock Limit</label>
+                        <input type="number" id="lowStock" placeholder="Low stock alert limit" value="5">
+                    </div>
+
+                </div>
+
+                <button class="save-product-btn" onclick="addProduct()">
+                    Save Product
+                </button>
+
+            </div>
+
+
+            <div class="products-table-wrapper">
+
+                <h3>Saved Products</h3>
+
+                <div class="products-search">
+
+                    <input
+                        type="text"
+                        id="productSearch"
+                        placeholder="Search by product name or code..."
+                        oninput="filterProducts()"
+                    >
+
+                </div>
+
+                <div id="productList"></div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- CATEGORIES SECTION -->
+        <div id="categories" class="section hidden">
+
+            <h2>Category Management</h2>
+
+            <div class="product-form-panel">
+
+                <h3>Add New Category</h3>
+
+                <div class="form-field">
+
+                    <label>Category Name</label>
+
+                    <input
+                        type="text"
+                        id="categoryName"
+                        placeholder="Enter category name"
+                    >
+
+                </div>
+
+                <button onclick="addCategory()">
+                    Add Category
+                </button>
+
+            </div>
+
+            <div id="categoryList"></div>
+
+        </div>
+
+
+
+        <!-- CATEGORY PRODUCTS PAGE -->
+        <div id="categoryProductsPage" class="section hidden">
+
+            <button onclick="showSection('categories')">
+                ← Back to Categories
+            </button>
+
+            <h2 id="categoryPageTitle">Category Products</h2>
+
+            <p id="categoryPageCount">Total Products: 0</p>
+
+            <div id="categoryProductsGrid" class="products-grid"></div>
+
+        </div>
+
+
+
+        <!-- SALES HISTORY -->
+        <div id="sales" class="section hidden">
+
+            <h2>Sales History</h2>
+
+            <p>View and manage your previous sales records.</p>
+
+            <div class="product-form-panel">
+
+                <h3>Search Sales</h3>
+
+                <div class="form-field">
+
+                    <label>Sale Number or Customer Contact</label>
+
+                    <input
+                        type="text"
+                        id="salesSearch"
+                        placeholder="Enter sale number or customer contact"
+                    >
+
+                </div>
+
+                <button type="button" onclick="loadSalesHistory()">
+                    Search
+                </button>
+
+                <button type="button" onclick="clearSalesSearch()">
+                    Show All
+                </button>
+
+                <hr>
+
+                <h3>Filter Sales by Date</h3>
+
+                <div class="form-field">
+                    <label>Start Date</label>
+                    <input type="date" id="salesStartDate">
+                </div>
+
+                <div class="form-field">
+                    <label>End Date</label>
+                    <input type="date" id="salesEndDate">
+                </div>
+
+                <button type="button" onclick="filterSalesByDate()">
+                    Filter Sales
+                </button>
+
+                <button type="button" onclick="clearSalesDateFilter()">
+                    Clear Dates
+                </button>
+
+            </div>
+
+
+            <div id="salesSummary"></div>
+
+            <div class="products-table-wrapper">
+
+                <h3>Previous Sales</h3>
+
+                <div id="salesList"></div>
+
+            </div>
+
+            <div id="saleDetails"></div>
+
+        </div>
+
+
+
+        <!-- STOCK MANAGEMENT -->
+        <div id="stock" class="section hidden">
+
+            <h3>Stock Management</h3>
+
+            <div class="stock-summary">
+
+                <div class="stock-card">
+                    <h4>Total Products</h4>
+                    <h2 id="stockTotalProducts">0</h2>
+                </div>
+
+                <div class="stock-card">
+                    <h4>Low Stock</h4>
+                    <h2 id="stockLowProducts">0</h2>
+                </div>
+
+                <div class="stock-card">
+                    <h4>Out of Stock</h4>
+                    <h2 id="stockOutProducts">0</h2>
+                </div>
+
+            </div>
+
+
+            <h4>Current Stock</h4>
+
+            <input
+                type="text"
+                id="stockSearch"
+                placeholder="Search by product name or SKU..."
+            >
+
+            <select id="stockFilter">
+
+                <option value="all">All Products</option>
+                <option value="low">Low Stock</option>
+                <option value="out">Out of Stock</option>
+
+            </select>
+
+            <div id="stockList">
+                <p>Loading stock...</p>
+            </div>
+
+
+            <hr>
+
+            <h4>Stock Adjustment</h4>
+
+            <label>Select Product</label>
+
+            <select id="adjustProduct">
+                <option value="">Select Product</option>
+            </select>
+
+
+            <label>Adjustment Type</label>
+
+            <select id="adjustmentType">
+                <option value="add">Add Stock</option>
+                <option value="remove">Remove Stock</option>
+            </select>
+
+
+            <label>Quantity</label>
+
+            <input
+                type="number"
+                id="adjustmentQty"
+                min="1"
+                placeholder="Enter quantity"
+            >
+
+
+            <label>Reason</label>
+
+            <input
+                type="text"
+                id="adjustmentNote"
+                placeholder="Enter reason"
+            >
+
+
+            <button id="saveStockAdjustment" onclick="saveStockAdjustment()">
+                Save Adjustment
+            </button>
+
+
+            <hr>
+
+            <h4>Stock History</h4>
+
+            <div id="stockHistory">
+                <p>Stock history will appear here.</p>
+            </div>
+
+        </div>
+
+
+
+        <!-- CUSTOMER MANAGEMENT -->
+        <section id="customers" class="section hidden">
+            <h2>Customer Management</h2>
+            <p>Manage customer contact details and view their purchase history.</p>
+            <div class="product-form-panel">
+                <h3>Add Customer</h3>
+                <div class="form-group">
+                    <div class="form-field"><label for="newCustomerName">Customer Name</label><input id="newCustomerName" maxlength="100" placeholder="Enter customer name"></div>
+                    <div class="form-field"><label for="newCustomerPhone">Phone Number</label><input id="newCustomerPhone" maxlength="25" placeholder="Enter contact number"></div>
+                </div>
+                <button type="button" onclick="saveCustomer()">Save Customer</button>
+            </div>
+            <div class="products-table-wrapper">
+                <h3>Customers</h3>
+                <input id="customerSearch" placeholder="Search by name or phone" oninput="filterCustomerRows()">
+                <div id="customerList"><p>Load customers to view records.</p></div>
+            </div>
+            <div class="products-table-wrapper"><h3>Customer Purchase History</h3><div id="customerPurchaseHistory"><p>Select a customer to view purchases.</p></div></div>
+        </section>
+
+        <!-- RETURNS AND EXCHANGES -->
+        <section id="returns" class="section hidden">
+            <h2>Returns & Exchanges</h2>
+            <p>Process eligible returned items without changing the original sale record.</p>
+            <div class="product-form-panel">
+                <h3>Find Original Sale</h3>
+                <div class="form-field"><label for="returnSaleNumber">Sale Number</label><input id="returnSaleNumber" type="number" min="1" placeholder="Enter original sale number"></div>
+                <button type="button" onclick="findReturnSale()">Find Sale</button>
+                <div id="returnSaleDetails"></div>
+                <div class="form-field"><label for="returnReason">Return Reason</label><input id="returnReason" maxlength="250" placeholder="Enter reason for return or exchange"></div>
+                <button type="button" onclick="submitSaleReturn()" id="processReturnButton" disabled>Process Return</button>
+            </div>
+            <div class="products-table-wrapper"><h3>Return History</h3><div id="returnHistory"><p>Loading return history...</p></div></div>
+        </section>
+
+        <!-- EXPENSES MANAGEMENT -->
+        <section id="expenses" class="section hidden">
+            <h2>Expenses Management</h2>
+            <p>Record and review shop expenses.</p>
+            <div class="product-form-panel">
+                <h3>Add Expense</h3>
+                <div class="form-group">
+                    <div class="form-field"><label for="expenseTitle">Expense Title</label><input id="expenseTitle" maxlength="150" placeholder="e.g. Electricity bill"></div>
+                    <div class="form-field"><label for="expenseAmount">Amount (Rs.)</label><input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="Enter amount"></div>
+                    <div class="form-field"><label for="expenseCategory">Category</label><input id="expenseCategory" maxlength="80" placeholder="e.g. Utilities"></div>
+                    <div class="form-field"><label for="expenseNote">Note</label><input id="expenseNote" maxlength="500" placeholder="Optional note"></div>
+                </div>
+                <button type="button" onclick="saveExpense()" id="saveExpenseButton">Save Expense</button>
+                <button type="button" class="secondary" onclick="resetExpenseForm()">Clear</button>
+                <input type="hidden" id="editingExpenseId">
+            </div>
+            <div class="dashboard-grid">
+                <article class="dashboard-card"><span>Total Expenses (Loaded Records)</span><strong id="expenseTotal">Rs. 0.00</strong></article>
+                <article class="dashboard-card"><span>Expense Records</span><strong id="expenseCount">0</strong></article>
+            </div>
+            <div class="products-table-wrapper"><h3>Expense History</h3><div id="expenseList"><p>Loading expenses...</p></div></div>
+        </section>
+
+        <!-- PURCHASE MANAGEMENT -->
+        <div id="purchases" class="section hidden">
+
+            <h3>Purchase Management</h3>
+
+
+            <!-- NEW PURCHASE -->
+            <div class="purchase-form">
+
+                <h4>New Purchase</h4>
+
+                <label>Supplier Name</label>
+
+                <input
+                    type="text"
+                    id="purchaseSupplier"
+                    placeholder="Enter supplier name"
+                >
+
+
+                <label>Select Product</label>
+
+                <select id="purchaseProduct">
+                    <option value="">Select Product</option>
+                </select>
+
+
+                <label>Quantity</label>
+
+                <input
+                    type="number"
+                    id="purchaseQuantity"
+                    min="0.01"
+                    step="0.01"
+                    placeholder="Enter quantity"
+                >
+
+
+                <label>Purchase Price Per Unit</label>
+
+                <input
+                    type="number"
+                    id="purchaseCost"
+                    min="0"
+                    step="0.01"
+                    placeholder="Enter purchase price"
+                >
+
+
+                <button onclick="addPurchaseItem()">
+                    Add Item
+                </button>
+
+
+                <h4>Purchase Items</h4>
+
+                <div id="purchaseCart">
+                    <p>No items added yet.</p>
+                </div>
+
+
+                <h3>
+                    Total: Rs.
+                    <span id="purchaseTotal">0.00</span>
+                </h3>
+
+
+                <label>Purchase Note</label>
+
+                <input
+                    type="text"
+                    id="purchaseNote"
+                    placeholder="Optional note"
+                >
+
+
+                <button onclick="savePurchase()">
+                    Save Purchase
+                </button>
+
+            </div>
+
+
+
+            <!-- PURCHASE HISTORY -->
+            <div class="products-table-wrapper">
+
+                <h3>Purchase History</h3>
+
+                <div class="form-field">
+
+                    <label>Search Purchase Number</label>
+
+                    <input
+                        type="number"
+                        id="purchaseHistorySearch"
+                        placeholder="Enter purchase number"
+                    >
+
+                </div>
+
+
+                <button onclick="loadPurchaseHistory()">
+                    Search
+                </button>
+
+
+                <button onclick="
+                    document.getElementById('purchaseHistorySearch').value='';
+                    loadPurchaseHistory();
+                ">
+                    Show All
+                </button>
+
+
+                <div id="purchaseHistoryList">
+                    <p>Purchase history will appear here.</p>
+                </div>
+
+
+                <div id="purchaseDetails"></div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- PURCHASE DELETE CONFIRMATION -->
+        <div id="purchaseDeleteModal" class="purchase-delete-modal hidden">
+
+            <div class="purchase-delete-modal-box">
+
+                <div class="purchase-delete-icon">!</div>
+
+                <h3>Delete Purchase?</h3>
+
+                <p id="purchaseDeleteMessage">
+                    Are you sure you want to delete this purchase?
+                    Its stock quantity will also be reversed.
+                </p>
+
+
+                <div class="purchase-delete-modal-actions">
+
+                    <button
+                        onclick="closePurchaseDeleteModal()"
+                        class="purchase-cancel-btn"
+                    >
+                        Cancel
+                    </button>
+
+
+                    <button
+                        onclick="confirmPurchaseDelete()"
+                        class="purchase-confirm-btn"
+                    >
+                        Delete Purchase
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- NOTIFICATIONS -->
+        <div id="toastContainer"></div>
+
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+
+
+<!-- STOCK HISTORY DELETE CONFIRMATION -->
+<div id="deleteConfirmModal" class="delete-modal hidden">
+
+    <div class="delete-modal-box">
+
+        <div class="delete-modal-icon">!</div>
+
+        <h3>Delete Stock History?</h3>
+
+        <p>
+            Are you sure you want to delete this stock history record?
+            This action cannot be undone.
+        </p>
+
+
+        <div class="delete-modal-actions">
+
+            <button
+                onclick="closeDeleteModal()"
+                class="cancel-delete-btn"
+            >
+                Cancel
+            </button>
+
+
+            <button
+                onclick="confirmStockHistoryDelete()"
+                class="confirm-delete-btn"
+            >
+                Delete
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+</body>
+</html>
