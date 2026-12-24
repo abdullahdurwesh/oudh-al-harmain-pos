@@ -413,3 +413,14 @@ hr { height: 1px; margin: 25px 0; border: 0; background: var(--border); }
     color: #e0b957;
     background: transparent;
 }
+.password-toggle {
+    z-index: 5;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.password-wrapper {
+    position: relative;
+}
